@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Automated QA Verification Gate for music-creation repository.
-Checks:
+Automated Multi-Track QA Verification Gate for music-creation repository.
+Checks across ALL tracks and Notion UI assets:
 1. Audio integrity + metrics.json section cross-foot sum
-2. All 5 DSP plots exist and meet resolution thresholds
+2. All 5 DSP plots per track exist and meet resolution thresholds
 3. All Notion banners are exact 1500x600 (5:2)
 4. All ChatGPT-generated Notion icons are 280x280 RGBA with ZERO opaque border/background pixels
 5. Zero em dashes (U+2014) across all text files in repository
@@ -16,49 +16,91 @@ import numpy as np
 from PIL import Image
 
 
+TRACK_SPECS = [
+    (
+        "erasmus-ti-ricordi-di-me",
+        "erasmus-ti-ricordi-di-me.mp3",
+        [
+            "01-structural-loudness-contour.png",
+            "02-mel-spectrogram-centroid.png",
+            "03-harmonic-chromagram-key.png",
+            "04-frequency-bands-stereo-hpss.png",
+            "05-rhythm-microtiming-dynamics.png",
+        ],
+    ),
+    (
+        "monolink-father-ocean",
+        "monolink-father-ocean.mp3",
+        [
+            "01-structural-loudness-contour.png",
+            "02-mel-spectrogram-centroid.png",
+            "03-frequency-bands-stereo-hpss.png",
+            "04-harmonic-chromagram-key.png",
+            "05-rhythm-microtiming-dynamics.png",
+        ],
+    ),
+]
+
+EXPECTED_BANNERS = [
+    "banner-music-hub.png",
+    "banner-erasmus-ti-ricordi-di-me.png",
+    "banner-monolink-father-ocean.png",
+]
+
+EXPECTED_ICONS = [
+    "icon-hub-tape-reel.png",
+    "icon-01-stage-mic.png",
+    "icon-02-synthi-matrix.png",
+    "icon-03-vinyl-reviews.png",
+    "icon-04-rotary-mixer.png",
+    "icon-05-tape-spool.png",
+    "icon-06-oscilloscope.png",
+    "icon-monolink-father-ocean.png",
+    "icon-fo-01-electric-guitar.png",
+    "icon-fo-02-abyssal-wave.png",
+    "icon-fo-03-amniotic-vinyl.png",
+    "icon-fo-04-analog-polysynth.png",
+    "icon-fo-05-reverb-pedal.png",
+    "icon-fo-06-sonar-scope.png",
+]
+
+
 def main() -> int:
     root = Path("/Users/mathieuwauters/code/music-creation")
     errors = []
 
-    # 1. Audio & Metrics cross-foot
-    mp3 = root / "tracks/erasmus-ti-ricordi-di-me/audio/erasmus-ti-ricordi-di-me.mp3"
-    metrics_p = root / "tracks/erasmus-ti-ricordi-di-me/analysis/metrics.json"
-    if not mp3.exists() or mp3.stat().st_size < 1_000_000:
-        errors.append(f"Missing or undersized MP3: {mp3}")
-    if not metrics_p.exists():
-        errors.append(f"Missing metrics.json: {metrics_p}")
-    else:
-        m = json.loads(metrics_p.read_text())
-        dur = m["track"]["duration_seconds"]
-        sec_sum = sum(s["duration_s"] for s in m["sections_cross_footed"])
-        if abs(dur - sec_sum) > 0.01:
-            errors.append(f"Section cross-foot mismatch: duration={dur} vs sum={sec_sum}")
+    # 1 & 2. Per-track Audio, Metrics Cross-Foot & Plots
+    for slug, mp3_name, plot_names in TRACK_SPECS:
+        tdir = root / "tracks" / slug
+        mp3 = tdir / "audio" / mp3_name
+        metrics_p = tdir / "analysis" / "metrics.json"
+        if not mp3.exists() or mp3.stat().st_size < 1_000_000:
+            errors.append(f"Missing or undersized MP3: {mp3}")
+        if not metrics_p.exists():
+            errors.append(f"Missing metrics.json: {metrics_p}")
         else:
-            print(f"[PASS] Audio & DSP cross-foot: {dur}s == {sec_sum:.3f}s ({len(m['sections_cross_footed'])} sections)")
+            m = json.loads(metrics_p.read_text())
+            dur = m["track"]["duration_seconds"]
+            sec_sum = sum(s["duration_s"] for s in m["sections_cross_footed"])
+            if abs(dur - sec_sum) > 0.01:
+                errors.append(f"[{slug}] Section cross-foot mismatch: duration={dur} vs sum={sec_sum}")
+            else:
+                print(f"[PASS] [{slug}] Audio & DSP cross-foot: {dur}s == {sec_sum:.3f}s ({len(m['sections_cross_footed'])} sections)")
 
-    # 2. Plots
-    plots_dir = root / "tracks/erasmus-ti-ricordi-di-me/plots"
-    expected_plots = [
-        "01-structural-loudness-contour.png",
-        "02-mel-spectrogram-centroid.png",
-        "03-harmonic-chromagram-key.png",
-        "04-frequency-bands-stereo-hpss.png",
-        "05-rhythm-microtiming-dynamics.png",
-    ]
-    for pname in expected_plots:
-        pp = plots_dir / pname
-        if not pp.exists():
-            errors.append(f"Missing plot: {pp}")
-            continue
-        im = Image.open(pp)
-        if im.size[0] < 2000 or im.size[1] < 1000:
-            errors.append(f"Plot resolution too low: {pname} -> {im.size}")
-        else:
-            print(f"[PASS] Plot {pname}: {im.size[0]}x{im.size[1]}")
+        for pname in plot_names:
+            pp = tdir / "plots" / pname
+            if not pp.exists():
+                errors.append(f"[{slug}] Missing plot: {pp}")
+                continue
+            im = Image.open(pp)
+            if im.size[0] < 2000 or im.size[1] < 1000:
+                errors.append(f"[{slug}] Plot resolution too low: {pname} -> {im.size}")
+            else:
+                print(f"[PASS] [{slug}] Plot {pname}: {im.size[0]}x{im.size[1]}")
 
     # 3. Banners (1500x600)
     banners_dir = root / "public/notion-ui/banners"
-    for bname in ["banner-music-hub.png", "banner-erasmus-ti-ricordi-di-me.png"]:
+    for bname in EXPECTED_BANNERS:
         bp = banners_dir / bname
         if not bp.exists():
             errors.append(f"Missing banner: {bp}")
@@ -71,16 +113,7 @@ def main() -> int:
 
     # 4. Transparent RGBA Icons (0 opaque border/background pixels)
     icons_dir = root / "public/notion-ui/icons"
-    expected_icons = [
-        "icon-hub-tape-reel.png",
-        "icon-01-stage-mic.png",
-        "icon-02-synthi-matrix.png",
-        "icon-03-vinyl-reviews.png",
-        "icon-04-rotary-mixer.png",
-        "icon-05-tape-spool.png",
-        "icon-06-oscilloscope.png",
-    ]
-    for iname in expected_icons:
+    for iname in EXPECTED_ICONS:
         ip = icons_dir / iname
         if not ip.exists():
             errors.append(f"Missing icon: {ip}")

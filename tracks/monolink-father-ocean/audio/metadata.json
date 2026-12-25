@@ -1,0 +1,31 @@
+{
+  "track": {
+    "artist": "Monolink (Steffen Linck)",
+    "title": "Father Ocean",
+    "album": "Amniotic",
+    "label": "Embassy One",
+    "year": 2018,
+    "source_url": "https://www.youtube.com/watch?v=8L4jJR9ewAk",
+    "duration_seconds": 356.84,
+    "duration_mmss": "5:56.84",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "raw_source_codec": "opus",
+    "raw_source_bitrate_bps": 146361,
+    "mp3_sha256": "535a065be8c95403b6932bbcb321a2691e80cb670ffcc14b9d73f8ec9a17aa1e",
+    "raw_sha256": "fe2487d47a9ac93165ea732c2f552022d504339bd0d01a92e20749bbbd0980fa"
+  },
+  "ffprobe_source": {
+    "codec": "opus",
+    "sample_rate": "48000",
+    "channels": 2,
+    "duration": "356.861000",
+    "bit_rate": "146361",
+    "size_bytes": "6528834"
+  },
+  "archive_mp3": {
+    "filename": "monolink-father-ocean.mp3",
+    "bitrate": "320k CBR",
+    "sha256": "535a065be8c95403b6932bbcb321a2691e80cb670ffcc14b9d73f8ec9a17aa1e"
+  }
+}
