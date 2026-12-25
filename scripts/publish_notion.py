@@ -14,7 +14,7 @@ from pathlib import Path
 import requests
 
 DASHBOARD_PARENT_ID = "c5ba1285-0aa0-4d75-8701-d2c1428fd3fd"
-RAW_BASE = "https://raw.githubusercontent.com/mawazawa/music-creation/main"
+CDN_BASE = "https://cdn.jsdelivr.net/gh/mawazawa/music-creation@ddb7a3d"
 GITHUB_REPO_URL = "https://github.com/mawazawa/music-creation"
 NOTION_VERSION = "2022-06-28"
 
@@ -196,22 +196,33 @@ def main():
         "Content-Type": "application/json",
     }
 
-    # Upload ALL media assets natively via Notion's File Upload API (permanent native Notion hosting,
-    # immune to external CDN 503s) while keeping identical master files in GitHub mawazawa/music-creation.
+    # Upload page covers, page icons, playable MP3, and 5 DSP plots natively via Notion File Upload API.
+    # For callout block icons (where Notion requires external/emoji), use immutable jsDelivr commit-pinned URLs.
     def upload_img(rel_path: str) -> dict:
         fu_id = upload_file_to_notion(token, repo / rel_path, "image/png")
         return {"type": "file_upload", "file_upload": {"id": fu_id}}
 
+    def ext_icon(rel_path: str) -> dict:
+        url = f"{CDN_BASE}/{rel_path}"
+        r = requests.head(url, timeout=15)
+        if r.status_code != 200:
+            raise RuntimeError(f"CDN icon URL returned {r.status_code}: {url}")
+        return {"type": "external", "external": {"url": url}}
+
     audio_file_upload_id = upload_file_to_notion(token, mp3_path, "audio/mpeg")
 
-    icons = {
+    page_icons = {
         "hub": upload_img("public/notion-ui/icons/icon-hub-tape-reel.png"),
         "mic": upload_img("public/notion-ui/icons/icon-01-stage-mic.png"),
-        "synthi": upload_img("public/notion-ui/icons/icon-02-synthi-matrix.png"),
-        "vinyl": upload_img("public/notion-ui/icons/icon-03-vinyl-reviews.png"),
-        "mixer": upload_img("public/notion-ui/icons/icon-04-rotary-mixer.png"),
-        "spool": upload_img("public/notion-ui/icons/icon-05-tape-spool.png"),
-        "scope": upload_img("public/notion-ui/icons/icon-06-oscilloscope.png"),
+    }
+    callout_icons = {
+        "hub": ext_icon("public/notion-ui/icons/icon-hub-tape-reel.png"),
+        "mic": ext_icon("public/notion-ui/icons/icon-01-stage-mic.png"),
+        "synthi": ext_icon("public/notion-ui/icons/icon-02-synthi-matrix.png"),
+        "vinyl": ext_icon("public/notion-ui/icons/icon-03-vinyl-reviews.png"),
+        "mixer": ext_icon("public/notion-ui/icons/icon-04-rotary-mixer.png"),
+        "spool": ext_icon("public/notion-ui/icons/icon-05-tape-spool.png"),
+        "scope": ext_icon("public/notion-ui/icons/icon-06-oscilloscope.png"),
     }
     banners = {
         "hub": upload_img("public/notion-ui/banners/banner-music-hub.png"),
@@ -228,7 +239,7 @@ def main():
     # 1. Create Parent Hub Page under MATHIEU's DASHBOARD
     hub_payload = {
         "parent": {"type": "page_id", "page_id": DASHBOARD_PARENT_ID},
-        "icon": icons["hub"],
+        "icon": page_icons["hub"],
         "cover": banners["hub"],
         "properties": {
             "title": {
@@ -243,7 +254,7 @@ def main():
                     rt("github.com/mawazawa/music-creation", code=True, url=GITHUB_REPO_URL),
                     rt("."),
                 ],
-                icon_obj=icons["spool"],
+                icon_obj=callout_icons["spool"],
                 color="gray_background",
             ),
             h2("Studio Index"),
@@ -278,7 +289,7 @@ def main():
     # 2. Create Detailed Track Study Subpage under Hub
     study_payload = {
         "parent": {"type": "page_id", "page_id": hub_id},
-        "icon": icons["mic"],
+        "icon": page_icons["mic"],
         "cover": banners["track"],
         "properties": {
             "title": {
@@ -295,16 +306,7 @@ def main():
     study_url = study_page["url"]
     print(f"CREATED STUDY PAGE: {study_id} | {study_url}")
 
-    # Re-upload icons reused across study callouts (Notion single_part file_uploads are single-use per attach)
-    icons_study = {
-        "hub": upload_img("public/notion-ui/icons/icon-hub-tape-reel.png"),
-        "mic": upload_img("public/notion-ui/icons/icon-01-stage-mic.png"),
-        "synthi": upload_img("public/notion-ui/icons/icon-02-synthi-matrix.png"),
-        "vinyl": upload_img("public/notion-ui/icons/icon-03-vinyl-reviews.png"),
-        "mixer": upload_img("public/notion-ui/icons/icon-04-rotary-mixer.png"),
-        "spool": upload_img("public/notion-ui/icons/icon-05-tape-spool.png"),
-        "scope": upload_img("public/notion-ui/icons/icon-06-oscilloscope.png"),
-    }
+    icons_study = callout_icons
 
     # Build rich study blocks
     blocks: list[dict] = [
