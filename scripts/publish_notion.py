@@ -67,27 +67,25 @@ def divider() -> dict:
     return {"object": "block", "type": "divider", "divider": {}}
 
 
-def callout(rich_texts: list[dict], icon_url: str, color: str = "gray_background") -> dict:
+def callout(rich_texts: list[dict], icon_obj: dict, color: str = "gray_background") -> dict:
     return {
         "object": "block",
         "type": "callout",
         "callout": {
             "rich_text": rich_texts,
-            "icon": {"type": "external", "external": {"url": icon_url}},
+            "icon": icon_obj,
             "color": color,
         },
     }
 
 
-def image_block(url: str, caption: str) -> dict:
+def image_block(file_obj: dict, caption: str) -> dict:
+    blk = dict(file_obj)
+    blk["caption"] = [rt(caption)]
     return {
         "object": "block",
         "type": "image",
-        "image": {
-            "type": "external",
-            "external": {"url": url},
-            "caption": [rt(caption)],
-        },
+        "image": blk,
     }
 
 
@@ -198,59 +196,40 @@ def main():
         "Content-Type": "application/json",
     }
 
-    # Verify all raw GitHub URLs return 200 before referencing them in Notion
-    asset_paths = [
-        "public/notion-ui/banners/banner-music-hub.png",
-        "public/notion-ui/banners/banner-erasmus-ti-ricordi-di-me.png",
-        "public/notion-ui/icons/icon-hub-tape-reel.png",
-        "public/notion-ui/icons/icon-01-stage-mic.png",
-        "public/notion-ui/icons/icon-02-synthi-matrix.png",
-        "public/notion-ui/icons/icon-03-vinyl-reviews.png",
-        "public/notion-ui/icons/icon-04-rotary-mixer.png",
-        "public/notion-ui/icons/icon-05-tape-spool.png",
-        "public/notion-ui/icons/icon-06-oscilloscope.png",
-        "tracks/erasmus-ti-ricordi-di-me/plots/01-structural-loudness-contour.png",
-        "tracks/erasmus-ti-ricordi-di-me/plots/02-mel-spectrogram-centroid.png",
-        "tracks/erasmus-ti-ricordi-di-me/plots/03-harmonic-chromagram-key.png",
-        "tracks/erasmus-ti-ricordi-di-me/plots/04-frequency-bands-stereo-hpss.png",
-        "tracks/erasmus-ti-ricordi-di-me/plots/05-rhythm-microtiming-dynamics.png",
-    ]
-    for ap in asset_paths:
-        url = f"{RAW_BASE}/{ap}"
-        chk = requests.head(url, timeout=15)
-        if chk.status_code != 200:
-            raise RuntimeError(f"Asset URL not live yet ({chk.status_code}): {url}")
-    print(f"Verified all {len(asset_paths)} raw.githubusercontent.com asset URLs return HTTP 200.")
+    # Upload ALL media assets natively via Notion's File Upload API (permanent native Notion hosting,
+    # immune to external CDN 503s) while keeping identical master files in GitHub mawazawa/music-creation.
+    def upload_img(rel_path: str) -> dict:
+        fu_id = upload_file_to_notion(token, repo / rel_path, "image/png")
+        return {"type": "file_upload", "file_upload": {"id": fu_id}}
 
-    # Upload MP3 natively to Notion so the audio player plays seamlessly inside Notion
     audio_file_upload_id = upload_file_to_notion(token, mp3_path, "audio/mpeg")
 
     icons = {
-        "hub": f"{RAW_BASE}/public/notion-ui/icons/icon-hub-tape-reel.png",
-        "mic": f"{RAW_BASE}/public/notion-ui/icons/icon-01-stage-mic.png",
-        "synthi": f"{RAW_BASE}/public/notion-ui/icons/icon-02-synthi-matrix.png",
-        "vinyl": f"{RAW_BASE}/public/notion-ui/icons/icon-03-vinyl-reviews.png",
-        "mixer": f"{RAW_BASE}/public/notion-ui/icons/icon-04-rotary-mixer.png",
-        "spool": f"{RAW_BASE}/public/notion-ui/icons/icon-05-tape-spool.png",
-        "scope": f"{RAW_BASE}/public/notion-ui/icons/icon-06-oscilloscope.png",
+        "hub": upload_img("public/notion-ui/icons/icon-hub-tape-reel.png"),
+        "mic": upload_img("public/notion-ui/icons/icon-01-stage-mic.png"),
+        "synthi": upload_img("public/notion-ui/icons/icon-02-synthi-matrix.png"),
+        "vinyl": upload_img("public/notion-ui/icons/icon-03-vinyl-reviews.png"),
+        "mixer": upload_img("public/notion-ui/icons/icon-04-rotary-mixer.png"),
+        "spool": upload_img("public/notion-ui/icons/icon-05-tape-spool.png"),
+        "scope": upload_img("public/notion-ui/icons/icon-06-oscilloscope.png"),
     }
     banners = {
-        "hub": f"{RAW_BASE}/public/notion-ui/banners/banner-music-hub.png",
-        "track": f"{RAW_BASE}/public/notion-ui/banners/banner-erasmus-ti-ricordi-di-me.png",
+        "hub": upload_img("public/notion-ui/banners/banner-music-hub.png"),
+        "track": upload_img("public/notion-ui/banners/banner-erasmus-ti-ricordi-di-me.png"),
     }
     plots = {
-        "p1": f"{RAW_BASE}/tracks/erasmus-ti-ricordi-di-me/plots/01-structural-loudness-contour.png",
-        "p2": f"{RAW_BASE}/tracks/erasmus-ti-ricordi-di-me/plots/02-mel-spectrogram-centroid.png",
-        "p3": f"{RAW_BASE}/tracks/erasmus-ti-ricordi-di-me/plots/03-harmonic-chromagram-key.png",
-        "p4": f"{RAW_BASE}/tracks/erasmus-ti-ricordi-di-me/plots/04-frequency-bands-stereo-hpss.png",
-        "p5": f"{RAW_BASE}/tracks/erasmus-ti-ricordi-di-me/plots/05-rhythm-microtiming-dynamics.png",
+        "p1": upload_img("tracks/erasmus-ti-ricordi-di-me/plots/01-structural-loudness-contour.png"),
+        "p2": upload_img("tracks/erasmus-ti-ricordi-di-me/plots/02-mel-spectrogram-centroid.png"),
+        "p3": upload_img("tracks/erasmus-ti-ricordi-di-me/plots/03-harmonic-chromagram-key.png"),
+        "p4": upload_img("tracks/erasmus-ti-ricordi-di-me/plots/04-frequency-bands-stereo-hpss.png"),
+        "p5": upload_img("tracks/erasmus-ti-ricordi-di-me/plots/05-rhythm-microtiming-dynamics.png"),
     }
 
     # 1. Create Parent Hub Page under MATHIEU's DASHBOARD
     hub_payload = {
         "parent": {"type": "page_id", "page_id": DASHBOARD_PARENT_ID},
-        "icon": {"type": "external", "external": {"url": icons["hub"]}},
-        "cover": {"type": "external", "external": {"url": banners["hub"]}},
+        "icon": icons["hub"],
+        "cover": banners["hub"],
         "properties": {
             "title": {
                 "title": [rt("Music Creation · Acoustic Forensics & Creative Dissection Studio")]
@@ -264,7 +243,7 @@ def main():
                     rt("github.com/mawazawa/music-creation", code=True, url=GITHUB_REPO_URL),
                     rt("."),
                 ],
-                icon_url=icons["spool"],
+                icon_obj=icons["spool"],
                 color="gray_background",
             ),
             h2("Studio Index"),
@@ -299,8 +278,8 @@ def main():
     # 2. Create Detailed Track Study Subpage under Hub
     study_payload = {
         "parent": {"type": "page_id", "page_id": hub_id},
-        "icon": {"type": "external", "external": {"url": icons["mic"]}},
-        "cover": {"type": "external", "external": {"url": banners["track"]}},
+        "icon": icons["mic"],
+        "cover": banners["track"],
         "properties": {
             "title": {
                 "title": [rt('Erasmus (Soulwax) · "Ti Ricordi Di Me" · Complete Forensic Study')]
@@ -316,6 +295,17 @@ def main():
     study_url = study_page["url"]
     print(f"CREATED STUDY PAGE: {study_id} | {study_url}")
 
+    # Re-upload icons reused across study callouts (Notion single_part file_uploads are single-use per attach)
+    icons_study = {
+        "hub": upload_img("public/notion-ui/icons/icon-hub-tape-reel.png"),
+        "mic": upload_img("public/notion-ui/icons/icon-01-stage-mic.png"),
+        "synthi": upload_img("public/notion-ui/icons/icon-02-synthi-matrix.png"),
+        "vinyl": upload_img("public/notion-ui/icons/icon-03-vinyl-reviews.png"),
+        "mixer": upload_img("public/notion-ui/icons/icon-04-rotary-mixer.png"),
+        "spool": upload_img("public/notion-ui/icons/icon-05-tape-spool.png"),
+        "scope": upload_img("public/notion-ui/icons/icon-06-oscilloscope.png"),
+    }
+
     # Build rich study blocks
     blocks: list[dict] = [
         callout(
@@ -328,7 +318,7 @@ def main():
                 rt(" (2016, [PIAS] / DEEWEE) | Analyzed Cut: "), rt("3:34.13 Film-Edit (LP cut is 4:08)", code=True),
                 rt(" | "), rt("120.19 BPM · A Mixolydian · -9.7 LUFS · +0.60 dBTP", code=True),
             ],
-            icon_url=icons["hub"],
+            icon_obj=icons_study["hub"],
             color="gray_background",
         ),
         h2("Reference Track (Playable Audio & Source)"),
@@ -351,7 +341,7 @@ def main():
                 rt("01 · The Essence ('The Seence') of the Track", bold=True),
                 rt("\nControlled anarchy engineered with Swiss-watch precision: a razor-locked 120.19 BPM Belgian electro-punk chassis carrying 79.4% sub-250 Hz club pressure, dry Afro-percussive polyrhythm, Renaissance humanist irony, and escalating Italian Dadaist shrieks wrapped in live Café Belgica crowd immersion."),
             ],
-            icon_url=icons["mic"],
+            icon_obj=icons_study["mic"],
             color="orange_background",
         ),
         para([
@@ -388,7 +378,7 @@ def main():
                 rt("02 · Emotional Context, Film Dramaturgy & The Triple-Layered 'Erasmus' Easter Egg", bold=True),
                 rt("\nWritten for Felix van Groeningen's 2016 film Belgica (inspired by his father's legendary Ghent club Charlatan), the song acts as a manic Greek chorus aimed directly at the movie's one-eyed protagonist, Jo."),
             ],
-            icon_url=icons["spool"],
+            icon_obj=icons_study["spool"],
             color="yellow_background",
         ),
         bullet([
@@ -451,7 +441,7 @@ def main():
                 rt("03 · Online Reviews, Critical Reception & Cult Afterlife", bold=True),
                 rt("\nPraised across European and UK press as a highlight of Soulwax's 8/10 conceptual comeback, and embraced online as an 'electrobomb' discovered through Red Bull snowboarding films and Belgian cinema."),
             ],
-            icon_url=icons["vinyl"],
+            icon_obj=icons_study["vinyl"],
             color="blue_background",
         ),
         table_block(
@@ -473,7 +463,7 @@ def main():
                 rt("04 · The Creative Process & Studio DEEWEE Provenance", bold=True),
                 rt("\nInstead of scoring passively, David Dewaele, Stephen Dewaele, and Stefaan Van Leuven built 15 to 16 fictional bands with distinct gear rules inside their brand-new Glenn Sestig-designed Studio DEEWEE in Ghent."),
             ],
-            icon_url=icons["synthi"],
+            icon_obj=icons_study["synthi"],
             color="purple_background",
         ),
         para([
@@ -496,7 +486,7 @@ def main():
                 rt("05 · Instruments, Sound Effects & Reconstructed Mix Engineering Chain", bold=True),
                 rt("\nMassive sub-250 Hz analog floor (79.4%), surgical 250-500 Hz mud carve (4.16%), aggressive 500-2kHz vocal/acid presence (12.47%), and hot analog converter soft-clipping (+0.60 dBTP at -9.7 LUFS)."),
             ],
-            icon_url=icons["mixer"],
+            icon_obj=icons_study["mixer"],
             color="green_background",
         ),
         table_block(
@@ -531,7 +521,7 @@ def main():
                 rt("06 · Quantitative DSP Telemetry & Cross-Footed 12-Section Arrangement Map", bold=True),
                 rt("\nEvery harmonic pivot (A -> G -> F#), millisecond beat interval, loudness contour, and stereo shift extracted directly from the 44.1 kHz stereo waveform and cross-footed to exactly 214.134 s."),
             ],
-            icon_url=icons["scope"],
+            icon_obj=icons_study["scope"],
             color="gray_background",
         ),
         image_block(plots["p3"], "Plate 03 · Constant-Q Chromagram, Pitch-Class Energy Profile & Krumhansl-Schmuckler Key Correlation (Proving A Tonic + F# vi Bridges)"),
