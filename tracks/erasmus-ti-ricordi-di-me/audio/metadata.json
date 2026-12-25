@@ -1,0 +1,31 @@
+{
+  "track": {
+    "artist_fictional": "Erasmus",
+    "artist_real": "Soulwax (David & Stephen Dewaele) feat. Emilie De Roo & Sarah Vandeursen (Kenji Minogue)",
+    "title": "Ti Ricordi Di Me",
+    "album": "Belgica (Original Soundtrack by Soulwax)",
+    "year": 2016,
+    "source_url": "https://www.youtube.com/watch?v=LBq3jgATkZY",
+    "duration_seconds": 214.134,
+    "duration_mmss": "3:34.13",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "raw_source_codec": "opus",
+    "raw_source_bitrate_bps": 127367,
+    "mp3_sha256": "53e7969bf2fe6907f7b2a6b085de7d9b6910c045bd88f7aae931e5ac4144781d",
+    "raw_sha256": "27fd12dd23c01422fbde698b34b50e15d5f2c003780e3f4ebfecd037bfadb0f4"
+  },
+  "ffprobe_source": {
+    "codec": "opus",
+    "sample_rate": "48000",
+    "channels": 2,
+    "duration": "214.161000",
+    "bit_rate": "127367",
+    "size_bytes": "3409642"
+  },
+  "archive_mp3": {
+    "filename": "erasmus-ti-ricordi-di-me.mp3",
+    "bitrate": "320k CBR",
+    "sha256": "53e7969bf2fe6907f7b2a6b085de7d9b6910c045bd88f7aae931e5ac4144781d"
+  }
+}

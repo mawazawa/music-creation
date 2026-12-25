@@ -1,0 +1,18 @@
+# macOS & OS artifacts
+.DS_Store
+._*
+Thumbs.db
+
+# Python & local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Temporary scratch and uncompressed raw intermediates
+*.wav
+*.webm
+*.tmp
+scratch/
+.env
+.env.*
